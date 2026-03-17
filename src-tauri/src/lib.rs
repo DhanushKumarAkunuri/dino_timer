@@ -16,6 +16,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_store::Builder::default().build())
         .manage(store.clone())
         .invoke_handler(tauri::generate_handler![
             get_session_state,
@@ -29,6 +30,11 @@ pub fn run() {
             update_settings,
         ])
         .setup(move |app| {
+            // Restore persisted participants and settings
+            {
+                let mut state = store.lock().expect("failed to lock state");
+                commands::load(app.handle(), &mut state);
+            }
             commands::spawn_ticker(app.handle().clone(), store.clone());
             Ok(())
         })

@@ -1,5 +1,6 @@
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_store::StoreExt;
 use uuid::Uuid;
 
 use crate::session;
@@ -8,9 +9,38 @@ use crate::types::{Participant, SessionState, Settings};
 pub type SessionStore = Arc<Mutex<SessionState>>;
 
 const MAX_NAME_LENGTH: usize = 32;
+const STORE_FILE: &str = "app_data.json";
+const KEY_PARTICIPANTS: &str = "participants";
+const KEY_SETTINGS: &str = "settings";
 
 fn lock_store<'a>(store: &'a State<'a, SessionStore>) -> Result<std::sync::MutexGuard<'a, SessionState>, String> {
     store.lock().map_err(|_| "Session state unavailable".to_string())
+}
+
+/// Persist participants and settings to disk.
+pub fn persist(app: &AppHandle, state: &SessionState) -> Result<(), String> {
+    let store = app.store(STORE_FILE).map_err(|e| e.to_string())?;
+    store.set(KEY_PARTICIPANTS, serde_json::to_value(&state.participants).map_err(|e| e.to_string())?);
+    store.set(KEY_SETTINGS, serde_json::to_value(&state.settings).map_err(|e| e.to_string())?);
+    store.save().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Load persisted participants and settings into state on startup.
+pub fn load(app: &AppHandle, state: &mut SessionState) {
+    let Ok(store) = app.store(STORE_FILE) else { return };
+
+    if let Some(val) = store.get(KEY_PARTICIPANTS) {
+        if let Ok(participants) = serde_json::from_value(val) {
+            state.participants = participants;
+        }
+    }
+    if let Some(val) = store.get(KEY_SETTINGS) {
+        if let Ok(settings) = serde_json::from_value::<Settings>(val) {
+            state.next_break_at_secs = settings.break_interval_secs;
+            state.settings = settings;
+        }
+    }
 }
 
 #[tauri::command]
@@ -69,6 +99,7 @@ pub fn add_participant(
     name: String,
     emoji: String,
     store: State<SessionStore>,
+    app: AppHandle,
 ) -> Result<SessionState, String> {
     let trimmed = name.trim().to_string();
     if trimmed.is_empty() {
@@ -84,11 +115,12 @@ pub fn add_participant(
         name: trimmed,
         emoji,
     });
+    persist(&app, &state)?;
     Ok(state.clone())
 }
 
 #[tauri::command]
-pub fn remove_participant(id: String, store: State<SessionStore>) -> Result<SessionState, String> {
+pub fn remove_participant(id: String, store: State<SessionStore>, app: AppHandle) -> Result<SessionState, String> {
     let mut state = lock_store(&store)?;
     let before = state.participants.len();
     state.participants.retain(|p| p.id != id);
@@ -104,6 +136,7 @@ pub fn remove_participant(id: String, store: State<SessionStore>) -> Result<Sess
         state.current_index = state.current_index.min(state.participants.len() - 1);
     }
 
+    persist(&app, &state)?;
     Ok(state.clone())
 }
 
@@ -111,6 +144,7 @@ pub fn remove_participant(id: String, store: State<SessionStore>) -> Result<Sess
 pub fn reorder_participants(
     ids: Vec<String>,
     store: State<SessionStore>,
+    app: AppHandle,
 ) -> Result<SessionState, String> {
     let mut state = lock_store(&store)?;
 
@@ -144,6 +178,7 @@ pub fn reorder_participants(
             .unwrap_or(0);
     }
 
+    persist(&app, &state)?;
     Ok(state.clone())
 }
 
@@ -151,6 +186,7 @@ pub fn reorder_participants(
 pub fn update_settings(
     settings: Settings,
     store: State<SessionStore>,
+    app: AppHandle,
 ) -> Result<SessionState, String> {
     if settings.turn_duration_secs == 0 {
         return Err("Turn duration must be greater than zero.".to_string());
@@ -170,6 +206,7 @@ pub fn update_settings(
     state.next_break_at_secs = state
         .elapsed_session_secs
         .saturating_add(state.settings.break_interval_secs);
+    persist(&app, &state)?;
     Ok(state.clone())
 }
 
