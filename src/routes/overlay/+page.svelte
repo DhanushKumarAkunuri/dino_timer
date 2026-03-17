@@ -84,15 +84,16 @@
 
   .overlay-root {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
-    padding: 0 14px;
+    justify-content: center;
+    gap: 6px;
     width: 100%;
     height: 100%;
     box-sizing: border-box;
     background: rgba(10, 8, 6, 0.88);
     border: 1px solid rgba(180, 140, 60, 0.55);
-    border-radius: 8px;
+    border-radius: 12px;
     backdrop-filter: blur(6px);
     cursor: pointer;
     transition: background 0.15s;
@@ -104,32 +105,35 @@
   }
 
   .avatar {
-    font-size: 2rem;
+    font-size: 2.5rem;
     line-height: 1;
-    flex-shrink: 0;
   }
 
   .info {
     display: flex;
     flex-direction: column;
-    gap: 1px;
-    overflow: hidden;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    padding: 0 10px;
+    box-sizing: border-box;
   }
 
   .name {
     font-family: "Cinzel", serif;
-    font-size: 0.75rem;
+    font-size: 0.7rem;
     color: #d4af37;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    max-width: 100%;
     text-shadow: 0 0 6px rgba(212, 175, 55, 0.7);
     letter-spacing: 0.05em;
   }
 
   .timer {
     font-family: "Cinzel", serif;
-    font-size: 1rem;
+    font-size: 1.25rem;
     font-weight: 700;
     color: #f0e6b2;
     letter-spacing: 0.08em;

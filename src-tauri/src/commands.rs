@@ -220,8 +220,8 @@ fn show_overlay(app: &AppHandle) {
         let scale = monitor.scale_factor();
         let size = monitor.size();
         let margin = (16.0 * scale) as i32;
-        let win_w = (300.0 * scale) as i32;
-        let win_h = (100.0 * scale) as i32;
+        let win_w = (160.0 * scale) as i32;
+        let win_h = (160.0 * scale) as i32;
         let x = size.width as i32 - win_w - margin;
         let y = size.height as i32 - win_h - margin;
         let _ = overlay.set_position(tauri::PhysicalPosition::new(x, y));
