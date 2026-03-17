@@ -1,14 +1,37 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
+mod commands;
+mod session;
+mod types;
+
+use std::sync::{Arc, Mutex};
+
+use commands::{
+    add_participant, get_session_state, next_turn, pause_session, remove_participant,
+    reorder_participants, start_session, stop_session, update_settings, SessionStore,
+};
+use types::SessionState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let store: SessionStore = Arc::new(Mutex::new(SessionState::new()));
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .manage(store.clone())
+        .invoke_handler(tauri::generate_handler![
+            get_session_state,
+            start_session,
+            pause_session,
+            stop_session,
+            next_turn,
+            add_participant,
+            remove_participant,
+            reorder_participants,
+            update_settings,
+        ])
+        .setup(move |app| {
+            commands::spawn_ticker(app.handle().clone(), store.clone());
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
