@@ -5,12 +5,12 @@
     removeParticipant,
     getError,
   } from "$lib/state.svelte";
+  import { AVATARS, DEFAULT_AVATAR_ID, renderAvatar } from "$lib/avatars";
 
-  const EMOJIS = ["🦕", "🦖", "🐊", "🐢", "🦎", "🐉", "🦴", "🌋", "🪨", "🌿"];
   const MAX_NAME_LENGTH = 32;
 
   let name = $state("");
-  let emoji = $state(EMOJIS[0]);
+  let avatarId = $state(DEFAULT_AVATAR_ID);
 
   const nameError = $derived(
     name.length > MAX_NAME_LENGTH ? `Max ${MAX_NAME_LENGTH} characters` : null
@@ -19,7 +19,7 @@
 
   async function handleAdd() {
     if (!canAdd) return;
-    const ok = await addParticipant(name.trim(), emoji);
+    const ok = await addParticipant(name.trim(), avatarId);
     if (ok) name = "";
   }
 </script>
@@ -27,17 +27,18 @@
 <div class="space-y-4">
   <h2 class="wow-heading text-sm">Party Roster</h2>
 
-  <!-- Emoji picker -->
+  <!-- Avatar picker -->
   <div class="flex flex-wrap gap-1">
-    {#each EMOJIS as e (e)}
+    {#each AVATARS as avatar (avatar.id)}
       <button
-        class="text-lg p-1 rounded transition-all {emoji === e
+        class="text-lg p-1 rounded transition-all {avatarId === avatar.id
           ? 'wow-driver-ring bg-wow-panel-mid'
           : 'opacity-40 hover:opacity-80'}"
-        onclick={() => (emoji = e)}
-        aria-label="Select {e}"
-        aria-pressed={emoji === e}
-      >{e}</button>
+        onclick={() => (avatarId = avatar.id)}
+        aria-label="Select {avatar.label}"
+        aria-pressed={avatarId === avatar.id}
+        title={avatar.label}
+      >{avatar.render}</button>
     {/each}
   </div>
 
@@ -75,7 +76,7 @@
         aria-current={isDriver ? "true" : undefined}
       >
         <span class="flex items-center gap-2">
-          <span class="text-lg" aria-hidden="true">{p.emoji}</span>
+          <span class="text-lg" aria-hidden="true">{renderAvatar(p.emoji)}</span>
           <span class="text-sm text-wow-text font-wow">{p.name}</span>
           {#if isDriver}
             <span class="text-xs text-wow-gold font-wow tracking-widest">⚔ DRIVING</span>

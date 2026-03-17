@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getSession, getCurrentDriver } from "$lib/state.svelte";
+  import { renderAvatar } from "$lib/avatars";
 
   const session = $derived(getSession());
   const driver = $derived(getCurrentDriver());
@@ -14,7 +15,7 @@
     </div>
   {:else if driver}
     <div class="wow-panel wow-driver-ring rounded-lg px-10 py-5 text-center">
-      <div class="text-5xl mb-2">{driver.emoji}</div>
+      <div class="text-5xl mb-2">{renderAvatar(driver.emoji)}</div>
       <p class="wow-heading text-wow-gold text-xl wow-glow-text">{driver.name}</p>
       <p class="wow-label mt-1 text-wow-gold tracking-[0.25em]">⚔ Driver ⚔</p>
     </div>

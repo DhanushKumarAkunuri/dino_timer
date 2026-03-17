@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getSession } from "$lib/state.svelte";
+  import { renderAvatar } from "$lib/avatars";
 
   const session = $derived(getSession());
 </script>
@@ -13,7 +14,7 @@
       role="listitem"
       aria-current={isDriver ? "true" : undefined}
     >
-      <span class="text-2xl">{p.emoji}</span>
+      <span class="text-2xl">{renderAvatar(p.emoji)}</span>
       <span class="text-xs font-wow {isDriver ? 'text-wow-gold wow-glow-text' : 'text-wow-muted'} truncate max-w-20 text-center">
         {p.name}
       </span>
