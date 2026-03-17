@@ -11,19 +11,42 @@ A **dinosaur-themed desktop timer app** — dino aesthetic, great UI/UX, cross-p
 ### Phase 1 — Features (current)
 Build all functionality with **Tailwind CSS from day one**, but keep styling minimal and clean. No custom theme yet — use Tailwind's defaults to create a simple, readable UI. The goal is a neat, uncluttered layout that works, not a polished product.
 
-Features to build:
-- Timer logic (start, pause, reset, lap)
-- App-wide state management (`src/lib/state.svelte.ts`)
-- Tauri IPC commands in Rust for timer state
-- System tray support + background behavior
-- Notifications and/or sound via Tauri plugins
+**What's built:**
+- Full mob timer backend in Rust — tick loop, turn rotation, break injection, session end, persist/load via tauri-plugin-store
+- Typed IPC layer (`src/lib/ipc.ts`) + reactive state module (`src/lib/state.svelte.ts`)
+- WoW-themed UI: lobby screen (participant list + settings), session HUD (driver nameplate, cast bar, party frames, game menu)
+- Avatar registry abstraction (`src/lib/avatars.ts`) — IDs stored in Participant.emoji, renderAvatar() maps to display value; swap assets later by editing avatars.ts only
+- Mini overlay window: appears on minimize, 160×160 transparent square anchored bottom-right, click to restore, shows driver + countdown
 
-**Styling rules during Phase 1:**
-- Use Tailwind utility classes — no `<style>` blocks, no custom CSS
-- Prefer whitespace and typography over decoration — clean > pretty
-- Avoid hardcoded colors; use Tailwind's default palette so swapping to a theme later is easy
-- No custom fonts, shadows, animations, or illustrations yet
-- Keep layouts simple: flex/grid, consistent spacing, that's it
+**What's still needed in Phase 1:**
+
+#### 1. Sound & Notifications
+- Play a chime when a turn ends (`turn_changed` event is already emitted by the ticker)
+- Play an alert sound when a break starts
+- Play a fanfare when the session completes (`session_complete` event already emitted)
+- Use `tauri-plugin-notification` for OS-level alerts as a fallback
+- Keep audio files small — short WAV/OGG clips, bundled in `src/assets/sounds/`
+
+#### 2. System Tray
+- Add a tray icon so the app is reachable even when the window is closed (not just minimized)
+- Tray menu: Show Window, Next Turn, Pause/Resume, Quit
+- Use `tauri-plugin-tray` — register in `lib.rs` setup
+- Tray icon should reflect state (running vs paused) — swap icon asset
+
+#### 3. Dino Walking Progress Bar
+- A dino sprite that walks along the session progress bar as time advances
+- Decided approach: **CSS animation + session progress %** — no canvas needed
+- The dino position = `(elapsed_session_secs / session_duration_secs) * 100%`
+- Sprite is a pixel-art dino (PNG or SVG); walking frames via CSS `animation: walk steps(N)`
+- Lives in `CastBar.svelte` or a new `DinoBar.svelte` component
+- Blocked on having the actual sprite asset — placeholder emoji works for now
+- When Phase 2 starts, swap the emoji for the real sprite
+
+#### 4. Pre-ship: Tighten CSP
+- `csp` is currently `null` in `tauri.conf.json` — must be locked down before any release
+- Scope to `default-src 'self'`, allow only what's needed (fonts, no external fetches)
+
+---
 
 ### Phase 2 — UI/UX (after features are complete)
 Replace the default Tailwind look with the full dino theme.
@@ -35,8 +58,9 @@ Replace the default Tailwind look with the full dino theme.
 **Dino theme direction:**
 - Pixel art / chunky typography
 - Earthy/jungle color palette
-- Custom dino sprites or illustrations
+- Custom dino sprites or illustrations (the walking dino bar is the first one)
 - All theming goes through Tailwind config — no scattered hardcoded values
+- Current WoW gold palette (`wow-*` classes in `app.css`) is a placeholder — rip it out and replace with the dino theme in one pass
 
 **Note on Windows:** Tauri uses WebView2 (Chromium-based) on Windows, so the lightweight advantage is reduced (~80–120MB RAM vs ~20–50MB on macOS). This is acceptable. Do not restructure the stack for this — the UX and feature quality matter more.
 
@@ -115,3 +139,7 @@ $: doubled = count * 2;
 - `bun run tauri dev` handles starting the Vite dev server automatically — don't run them separately.
 - Rust changes require a full recompile (10–30s). Svelte changes hot-reload instantly.
 - Window is fixed at 800×600 — design for this, not a browser tab.
+- Transparent windows on macOS require `macOSPrivateApi: true` in `tauri.conf.json` — already set.
+- Tauri v2 has no `Minimized` WindowEvent — minimize detection is done by polling `is_minimized()` each second inside the ticker loop (`spawn_ticker` in `commands.rs`).
+- The overlay is a second WebviewWindow (`label: "overlay"`). It has its own SvelteKit route at `src/routes/overlay/` with `prerender: true` so the static adapter emits `/overlay/index.html`. The overlay manages its own state listener independently of the main window.
+- `turn_changed` event is emitted by the ticker whenever `current_index` changes mid-session — hook into this for sounds.
