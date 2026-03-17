@@ -15,7 +15,6 @@
   const nameError = $derived(
     name.length > MAX_NAME_LENGTH ? `Max ${MAX_NAME_LENGTH} characters` : null
   );
-
   const canAdd = $derived(name.trim().length > 0 && !nameError);
 
   async function handleAdd() {
@@ -25,16 +24,18 @@
   }
 </script>
 
-<section class="space-y-4">
-  <h2 class="text-lg font-semibold">Participants</h2>
+<div class="space-y-4">
+  <h2 class="wow-heading text-sm">Party Roster</h2>
 
   <!-- Emoji picker -->
   <div class="flex flex-wrap gap-1">
     {#each EMOJIS as e (e)}
       <button
-        class="text-xl p-1 rounded {emoji === e ? 'ring-2 ring-blue-500' : 'opacity-50 hover:opacity-75'}"
+        class="text-lg p-1 rounded transition-all {emoji === e
+          ? 'wow-driver-ring bg-wow-panel-mid'
+          : 'opacity-40 hover:opacity-80'}"
         onclick={() => (emoji = e)}
-        aria-label="Select {e} emoji"
+        aria-label="Select {e}"
         aria-pressed={emoji === e}
       >{e}</button>
     {/each}
@@ -43,54 +44,55 @@
   <!-- Name input -->
   <div class="flex gap-2">
     <input
-      class="flex-1 border rounded px-3 py-1.5 text-sm {nameError ? 'border-red-400' : ''}"
-      placeholder="Name"
+      class="wow-input flex-1 rounded px-3 py-1.5 {nameError ? 'border-red-700' : ''}"
+      placeholder="Enter name..."
       maxlength={MAX_NAME_LENGTH}
       bind:value={name}
       onkeydown={(e) => e.key === "Enter" && handleAdd()}
       aria-label="Participant name"
-      aria-invalid={!!nameError}
     />
     <button
-      class="px-3 py-1.5 bg-blue-600 text-white text-sm rounded disabled:opacity-40 hover:bg-blue-500"
+      class="wow-btn rounded px-3 py-1.5 text-sm"
       onclick={handleAdd}
       disabled={!canAdd}
     >Add</button>
   </div>
 
   {#if nameError}
-    <p class="text-red-500 text-xs">{nameError}</p>
+    <p class="text-red-500 text-xs font-wow">{nameError}</p>
   {/if}
-
   {#if getError()}
-    <p class="text-red-500 text-sm">{getError()}</p>
+    <p class="text-red-500 text-xs font-wow">{getError()}</p>
   {/if}
 
-  <!-- Participant list -->
-  <ul class="space-y-2" role="list">
-    {#each getSession().participants as participant, i (participant.id)}
+  <!-- List -->
+  <ul class="space-y-1.5" role="list">
+    {#each getSession().participants as p, i (p.id)}
       {@const isDriver = i === getSession().current_index}
       <li
-        class="flex items-center justify-between rounded border px-3 py-2 {isDriver ? 'border-blue-500 bg-blue-50' : ''}"
+        class="flex items-center justify-between rounded px-3 py-2 wow-panel-inset
+          {isDriver ? 'wow-driver-ring border-wow-gold' : 'border-wow-border'}"
         aria-current={isDriver ? "true" : undefined}
       >
         <span class="flex items-center gap-2">
-          <span class="text-xl" aria-hidden="true">{participant.emoji}</span>
-          <span class="text-sm font-medium">{participant.name}</span>
+          <span class="text-lg" aria-hidden="true">{p.emoji}</span>
+          <span class="text-sm text-wow-text font-wow">{p.name}</span>
           {#if isDriver}
-            <span class="text-xs text-blue-600 font-semibold">driving</span>
+            <span class="text-xs text-wow-gold font-wow tracking-widest">⚔ DRIVING</span>
           {/if}
         </span>
         <button
-          class="text-xs text-red-500 hover:text-red-700"
-          onclick={() => removeParticipant(participant.id)}
-          aria-label="Remove {participant.name}"
-        >Remove</button>
+          class="text-xs text-wow-muted hover:text-red-400 font-wow uppercase tracking-wider transition-colors"
+          onclick={() => removeParticipant(p.id)}
+          aria-label="Remove {p.name}"
+        >×</button>
       </li>
     {/each}
 
     {#if getSession().participants.length === 0}
-      <li class="text-sm text-gray-400 text-center py-4">No participants yet</li>
+      <li class="text-center py-6 text-wow-muted text-xs font-wow uppercase tracking-widest">
+        No members yet
+      </li>
     {/if}
   </ul>
-</section>
+</div>

@@ -1,1 +1,144 @@
 @import "tailwindcss";
+
+@theme {
+  --color-wow-gold:       #c8aa6e;
+  --color-wow-gold-light: #f0d090;
+  --color-wow-gold-dark:  #8b6914;
+  --color-wow-bg:         #0d0d0f;
+  --color-wow-panel:      #1a1509;
+  --color-wow-panel-mid:  #241d0e;
+  --color-wow-border:     #3d3117;
+  --color-wow-text:       #c8b887;
+  --color-wow-muted:      #7a6e52;
+  --color-wow-red:        #c41e3a;
+  --color-wow-green:      #4a7c3f;
+  --font-family-wow:      'Cinzel', Georgia, serif;
+}
+
+@layer utilities {
+
+  /* ── Panels ── */
+  .wow-panel {
+    background-color: var(--color-wow-panel);
+    border: 1px solid var(--color-wow-border);
+    box-shadow: 0 0 0 1px rgba(200, 170, 110, 0.06),
+                inset 0 0 40px rgba(0, 0, 0, 0.7);
+  }
+
+  .wow-panel-inset {
+    background-color: #110e06;
+    border: 1px solid var(--color-wow-border);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6);
+  }
+
+  /* ── Buttons ── */
+  .wow-btn {
+    background: linear-gradient(180deg, #3d2e0a 0%, #1a1509 60%, #110e06 100%);
+    border: 1px solid var(--color-wow-gold-dark);
+    color: var(--color-wow-gold);
+    font-family: var(--font-family-wow);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .wow-btn:hover:not(:disabled) {
+    border-color: var(--color-wow-gold);
+    color: var(--color-wow-gold-light);
+    box-shadow: 0 0 12px rgba(200, 170, 110, 0.25),
+                inset 0 0 8px rgba(200, 170, 110, 0.05);
+  }
+  .wow-btn:active:not(:disabled) {
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+  }
+  .wow-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+  .wow-btn-danger {
+    border-color: #5a1e1e;
+    color: #c06060;
+  }
+  .wow-btn-danger:hover:not(:disabled) {
+    border-color: #c44;
+    color: #ff8080;
+    box-shadow: 0 0 12px rgba(200, 60, 60, 0.25);
+  }
+  .wow-btn-primary {
+    border-color: var(--color-wow-gold);
+    color: var(--color-wow-gold-light);
+    box-shadow: 0 0 6px rgba(200, 170, 110, 0.15);
+  }
+  .wow-btn-primary:hover:not(:disabled) {
+    box-shadow: 0 0 16px rgba(200, 170, 110, 0.4);
+  }
+
+  /* ── Inputs ── */
+  .wow-input {
+    background: #0d0b06;
+    border: 1px solid var(--color-wow-border);
+    color: var(--color-wow-text);
+    font-family: var(--font-family-wow);
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .wow-input:focus {
+    border-color: var(--color-wow-gold-dark);
+    box-shadow: 0 0 0 1px var(--color-wow-gold-dark);
+  }
+  .wow-input::placeholder {
+    color: var(--color-wow-muted);
+  }
+  .wow-input:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* ── Typography ── */
+  .wow-heading {
+    font-family: var(--font-family-wow);
+    color: var(--color-wow-gold);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  .wow-label {
+    font-family: var(--font-family-wow);
+    color: var(--color-wow-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .wow-glow-text {
+    text-shadow: 0 0 20px rgba(200, 170, 110, 0.55);
+  }
+
+  /* ── Decorative ── */
+  .wow-divider {
+    border: none;
+    border-top: 1px solid var(--color-wow-border);
+    box-shadow: 0 1px 0 rgba(200, 170, 110, 0.04);
+  }
+
+  /* ── Cast bar fills ── */
+  .wow-bar-turn {
+    background: linear-gradient(90deg, #8b6914 0%, #c8aa6e 65%, #f0d090 100%);
+    box-shadow: 0 0 8px rgba(200, 170, 110, 0.5);
+    transition: width 0.9s linear;
+  }
+  .wow-bar-break {
+    background: linear-gradient(90deg, #1a4a1a 0%, #4a8c2a 65%, #7abf3a 100%);
+    box-shadow: 0 0 8px rgba(74, 140, 42, 0.5);
+    transition: width 0.9s linear;
+  }
+  .wow-bar-session {
+    background: linear-gradient(90deg, #1a2a4a 0%, #2a4a8c 65%, #4a7abf 100%);
+    transition: width 1s linear;
+  }
+
+  /* ── Driver glow ring ── */
+  .wow-driver-ring {
+    box-shadow: 0 0 0 2px var(--color-wow-gold),
+                0 0 16px rgba(200, 170, 110, 0.45);
+  }
+}
