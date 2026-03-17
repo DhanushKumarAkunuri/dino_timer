@@ -7,7 +7,9 @@
   import SettingsPanel from "$lib/components/SettingsPanel.svelte";
 
   $effect(() => {
-    init();
+    let cleanup: (() => void) | undefined;
+    init().then((fn) => { cleanup = fn; });
+    return () => cleanup?.();
   });
 </script>
 
@@ -19,13 +21,11 @@
 
   <main class="flex flex-1 overflow-hidden">
 
-    <!-- Left sidebar -->
     <aside class="w-72 border-r bg-white px-5 py-5 overflow-y-auto space-y-8">
       <ParticipantList />
       <SettingsPanel />
     </aside>
 
-    <!-- Main content -->
     <div class="flex-1 flex flex-col items-center justify-center gap-8 px-8">
       <TimerDisplay />
       <SessionControls />

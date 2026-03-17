@@ -1,6 +1,6 @@
-import { listen } from "@tauri-apps/api/event";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import * as ipc from "./ipc";
-import type { Participant, SessionState, Settings } from "./types";
+import type { SessionState, Settings } from "./types";
 
 // ---------------------------------------------------------------------------
 // State
@@ -24,37 +24,44 @@ let session = $state<SessionState>({
 
 let sessionComplete = $state(false);
 let error = $state<string | null>(null);
+let initialized = false;
+let unlisteners: UnlistenFn[] = [];
 
 // ---------------------------------------------------------------------------
-// Derived
+// Bootstrap
 // ---------------------------------------------------------------------------
 
-export function getCurrentDriver() {
-  return session.participants[session.current_index] ?? null;
-}
+export async function init(): Promise<() => void> {
+  if (initialized) return cleanup;
+  initialized = true;
 
-// ---------------------------------------------------------------------------
-// Bootstrap — hydrate from Rust and subscribe to tick events
-// ---------------------------------------------------------------------------
-
-export async function init() {
   try {
     session = await ipc.getSessionState();
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
   }
 
-  await listen<SessionState>("session_tick", (event) => {
-    session = event.payload;
-  });
+  const [tickUnlisten, completeUnlisten] = await Promise.all([
+    listen<SessionState>("session_tick", (event) => {
+      session = event.payload;
+    }),
+    listen<void>("session_complete", () => {
+      sessionComplete = true;
+    }),
+  ]);
 
-  await listen<void>("session_complete", () => {
-    sessionComplete = true;
-  });
+  unlisteners = [tickUnlisten, completeUnlisten];
+  return cleanup;
+}
+
+function cleanup() {
+  unlisteners.forEach((fn) => fn());
+  unlisteners = [];
+  initialized = false;
 }
 
 // ---------------------------------------------------------------------------
-// Actions — components call these, never ipc directly
+// Actions
 // ---------------------------------------------------------------------------
 
 export async function startSession() {
@@ -63,7 +70,7 @@ export async function startSession() {
     sessionComplete = false;
     error = null;
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
   }
 }
 
@@ -72,7 +79,7 @@ export async function pauseSession() {
     await ipc.pauseSession();
     error = null;
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
   }
 }
 
@@ -83,7 +90,7 @@ export async function stopSession() {
     sessionComplete = false;
     error = null;
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
   }
 }
 
@@ -92,16 +99,18 @@ export async function nextTurn() {
     session = await ipc.nextTurn();
     error = null;
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
   }
 }
 
-export async function addParticipant(name: string, emoji: string) {
+export async function addParticipant(name: string, emoji: string): Promise<boolean> {
   try {
     session = await ipc.addParticipant(name, emoji);
     error = null;
+    return true;
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
+    return false;
   }
 }
 
@@ -110,7 +119,7 @@ export async function removeParticipant(id: string) {
     session = await ipc.removeParticipant(id);
     error = null;
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
   }
 }
 
@@ -119,25 +128,31 @@ export async function reorderParticipants(ids: string[]) {
     session = await ipc.reorderParticipants(ids);
     error = null;
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
   }
 }
 
-export async function updateSettings(settings: Settings) {
+export async function updateSettings(settings: Settings): Promise<boolean> {
   try {
     session = await ipc.updateSettings(settings);
     error = null;
+    return true;
   } catch (e) {
-    error = String(e);
+    error = e instanceof Error ? e.message : String(e);
+    return false;
   }
 }
 
 // ---------------------------------------------------------------------------
-// Exports — read-only snapshots for components
+// Reads
 // ---------------------------------------------------------------------------
 
 export function getSession(): SessionState {
   return session;
+}
+
+export function getCurrentDriver() {
+  return session.participants[session.current_index] ?? null;
 }
 
 export function getError(): string | null {
