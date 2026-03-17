@@ -12,9 +12,24 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "dino_timer",
         "width": 800,
         "height": 600
+      },
+      {
+        "label": "overlay",
+        "title": "",
+        "url": "/overlay",
+        "width": 260,
+        "height": 80,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "resizable": false,
+        "focus": false
       }
     ],
     "security": {

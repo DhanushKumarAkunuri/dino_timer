@@ -1,5 +1,5 @@
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_store::StoreExt;
 use uuid::Uuid;
 
@@ -210,25 +210,93 @@ pub fn update_settings(
     Ok(state.clone())
 }
 
+const OVERLAY_LABEL: &str = "overlay";
+const MAIN_LABEL: &str = "main";
+
+/// Show the overlay anchored to the bottom-right of the primary monitor.
+fn show_overlay(app: &AppHandle) {
+    let Some(overlay) = app.get_webview_window(OVERLAY_LABEL) else { return };
+    if let Ok(Some(monitor)) = overlay.primary_monitor() {
+        let scale = monitor.scale_factor();
+        let size = monitor.size();
+        let win_w = (260.0 * scale) as i32;
+        let win_h = (80.0 * scale) as i32;
+        let x = (size.width as i32 - win_w) / 2;
+        let y = size.height as i32 - win_h - (32.0 * scale) as i32;
+        let _ = overlay.set_position(tauri::PhysicalPosition::new(x, y));
+    }
+    let _ = overlay.show();
+}
+
+/// Hide the overlay.
+fn hide_overlay(app: &AppHandle) {
+    if let Some(overlay) = app.get_webview_window(OVERLAY_LABEL) {
+        let _ = overlay.hide();
+    }
+}
+
+#[tauri::command]
+pub fn restore_main(app: AppHandle) -> Result<(), String> {
+    hide_overlay(&app);
+    if let Some(main) = app.get_webview_window(MAIN_LABEL) {
+        let _ = main.unminimize();
+        let _ = main.set_focus();
+    }
+    Ok(())
+}
+
 /// Spawns the background ticker. Called once on app setup.
 pub fn spawn_ticker(app: AppHandle, store: SessionStore) {
     tauri::async_runtime::spawn(async move {
         let mut interval = tokio::time::interval(tokio::time::Duration::from_secs(1));
+        let mut prev_minimized = false;
+        let mut prev_index: Option<usize> = None;
+        let mut prev_running = false;
+
         loop {
             interval.tick().await;
-            let session_ended = {
+
+            // --- minimize / restore detection ---
+            let is_minimized = app
+                .get_webview_window(MAIN_LABEL)
+                .and_then(|w| w.is_minimized().ok())
+                .unwrap_or(false);
+
+            if is_minimized && !prev_minimized {
+                show_overlay(&app);
+            } else if !is_minimized && prev_minimized {
+                hide_overlay(&app);
+            }
+            prev_minimized = is_minimized;
+
+            // --- tick session state ---
+            let (session_ended, turn_changed) = {
                 let mut state = match store.lock() {
                     Ok(s) => s,
                     Err(_) => continue,
                 };
                 let ended = session::tick(&mut state);
+
+                let turn_changed = prev_running
+                    && state.running
+                    && prev_index.is_some()
+                    && prev_index != Some(state.current_index);
+
                 if state.running || ended {
                     let _ = app.emit("session_tick", state.clone());
                 }
-                ended
+
+                prev_index = Some(state.current_index);
+                prev_running = state.running;
+
+                (ended, turn_changed)
             };
+
             if session_ended {
                 let _ = app.emit("session_complete", ());
+            }
+            if turn_changed {
+                let _ = app.emit("turn_changed", ());
             }
         }
     });

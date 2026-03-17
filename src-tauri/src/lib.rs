@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use commands::{
     add_participant, get_session_state, next_turn, pause_session, remove_participant,
-    reorder_participants, start_session, stop_session, update_settings, SessionStore,
+    reorder_participants, restore_main, start_session, stop_session, update_settings, SessionStore,
 };
 use types::SessionState;
 
@@ -28,6 +28,7 @@ pub fn run() {
             remove_participant,
             reorder_participants,
             update_settings,
+            restore_main,
         ])
         .setup(move |app| {
             // Restore persisted participants and settings
