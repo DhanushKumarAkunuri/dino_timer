@@ -219,10 +219,11 @@ fn show_overlay(app: &AppHandle) {
     if let Ok(Some(monitor)) = overlay.primary_monitor() {
         let scale = monitor.scale_factor();
         let size = monitor.size();
-        let win_w = (260.0 * scale) as i32;
-        let win_h = (80.0 * scale) as i32;
-        let x = (size.width as i32 - win_w) / 2;
-        let y = size.height as i32 - win_h - (32.0 * scale) as i32;
+        let margin = (16.0 * scale) as i32;
+        let win_w = (300.0 * scale) as i32;
+        let win_h = (100.0 * scale) as i32;
+        let x = size.width as i32 - win_w - margin;
+        let y = size.height as i32 - win_h - margin;
         let _ = overlay.set_position(tauri::PhysicalPosition::new(x, y));
     }
     let _ = overlay.show();
