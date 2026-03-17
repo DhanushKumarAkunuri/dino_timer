@@ -29,9 +29,9 @@ let error = $state<string | null>(null);
 // Derived
 // ---------------------------------------------------------------------------
 
-export const currentDriver = $derived(
-  session.participants[session.current_index] ?? null
-);
+export function getCurrentDriver() {
+  return session.participants[session.current_index] ?? null;
+}
 
 // ---------------------------------------------------------------------------
 // Bootstrap — hydrate from Rust and subscribe to tick events

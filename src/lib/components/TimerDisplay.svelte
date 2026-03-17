@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getSession, currentDriver, isSessionComplete } from "$lib/state.svelte";
+  import { getSession, getCurrentDriver, isSessionComplete } from "$lib/state.svelte";
 
   function formatTime(secs: number): string {
     const m = Math.floor(secs / 60).toString().padStart(2, "0");
@@ -22,10 +22,10 @@
   </div>
 
   <!-- Current driver -->
-  {#if currentDriver && getSession().phase === "turn"}
+  {#if getCurrentDriver() && getSession().phase === "turn"}
     <div class="flex items-center gap-2 text-lg">
-      <span class="text-3xl">{currentDriver.emoji}</span>
-      <span class="font-medium">{currentDriver.name}</span>
+      <span class="text-3xl">{getCurrentDriver()?.emoji}</span>
+      <span class="font-medium">{getCurrentDriver()?.name}</span>
     </div>
   {:else if getSession().phase === "break"}
     <p class="text-gray-500 text-sm">Take a break</p>
